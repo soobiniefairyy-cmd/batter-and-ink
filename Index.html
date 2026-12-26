@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitchen Notepad — Cozy Recipe Sorter</title>
+
+  <!-- iPhone & Home Screen App Icon Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kitchen Notepad" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+
+  <style>
+    :root {
+      --wood-1: #d9b38c;
+      --wood-2: #c99d72;
+      --paper: #fffdf7;
+      --line: #eadcc8;
+      --margin: #f2b5b5;
+      --ink: #4a3a30;
+      --muted: #8c7668;
+      --rose: #e68a8a;
+      --sage: #8ab096;
+      --butter: #f6d57a;
+      --sky: #9ec5df;
+      --lav: #c3b1e1;
+      --shadow: 0 18px 40px rgba(74, 58, 48, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(120, 72, 36, 0.04) 0px,
+          rgba(120, 72, 36, 0.04) 2px,
+          transparent 2px,
+          transparent 18px
+        ),
+        radial-gradient(circle at 18% 12%, rgba(255, 248, 224, 0.55), transparent 45%),
+        linear-gradient(180deg, var(--wood-1), var(--wood-2));
+      padding: 28px 16px 60px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      max-width: 980px;
+    }
+
+    /* Cozy countertop props */
+    .prop {
+      position: absolute;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 12px rgba(74, 58, 48, 0.2));
+      z-index: 1;
+    }
+    .prop-mug { top: -22px; left: -34px; width: 92px; transform: rotate(-10deg); }
+    .prop-note { top: 44px; right: -42px; width: 112px; transform: rotate(8deg); }
+    .prop-herb { bottom: -28px; left: -30px; width: 96px; transform: rotate(-4deg); }
+    .prop-berry { bottom: -18px; right: -26px; width: 90px; transform: rotate(10deg); }
+    @media (max-width: 1060px) {
+      .prop { display: none; }
+    }
+
+    /* Spiral-bound notepad */
+    .notepad-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: stretch;
+    }
+
+    .notepad {
+      flex: 1;
+      position: relative;
+      background:
+        linear-gradient(90deg, transparent 58px, var(--margin) 58px, var(--margin) 60px, transparent 60px),
+        repeating-linear-gradient(180deg, var(--paper) 0px, var(--paper) 31px, var(--line) 31px, var(--line) 32px);
+      background-color: var(--paper);
+      border-radius: 14px 20px 20px 14px;
+      box-shadow: var(--shadow), 6px 6px 0 #f3e8d8, 10px 10px 0 #e7d7c2;
+      padding: 44px 28px 34px 78px;
+      border: 1px solid #e5d6c1;
+    }
+
+    /* Washi tape */
+    .tape {
+      position: absolute;
+      top: -12px;
+      width: 110px;
+      height: 26px;
+      opacity: 0.85;
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .tape-left { left: 90px; background: repeating-linear-gradient(45deg, #f8c8c8, #f8c8c8 8px, #fce3e3 8px, #fce3e3 16px); transform: rotate(-3deg); }
+    .tape-right { right: 90px; background: repeating-linear-gradient(-45deg, #cbe4d1, #cbe4d1 8px, #e3f2e7 8px, #e3f2e7 16px); transform: rotate(2.5deg); }
+
+    /* Spiral rings along top */
+    .spirals {
+      position: absolute;
+      top: -14px;
+      left: 34px;
+      right: 34px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .ring {
+      width: 14px;
+      height: 28px;
+      border: 4px solid #c98f88;
+      border-bottom-color: transparent;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.6), transparent);
+      box-shadow: 0 2px 3px rgba(0,0,0,0.18);
+    }
+
+    /* Right-edge paper index tabs */
+    .tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 52px;
+      margin-left: -4px;
+      z-index: 1;
+    }
+    .tab-btn {
+      border: 1px solid rgba(74, 58, 48, 0.14);
+      border-left: none;
+      padding: 12px 14px 12px 16px;
+      border-radius: 0 12px 12px 0;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      box-shadow: 3px 4px 10px rgba(74, 58, 48, 0.14);
+      transition: transform 0.15s ease;
+    }
+    .tab-btn:hover { transform: translateX(4px); }
+    .tab-btn.active { transform: translateX(6px); outline: 2px solid rgba(74,58,48,0.22); }
+    .tab-all { background: #fbe8b3; }
+    .tab-breakfast { background: #f9d1c7; }
+    .tab-mains { background: #d4e8d7; }
+    .tab-dessert { background: #e8dbf5; }
+    .tab-drinks { background: #cde4f5; }
+    .tab-favs { background: #f8c4d0; }
+
+    @media (max-width: 720px) {
+      .notepad-wrap { flex-direction: column; }
+      .notepad { padding: 40px 18px 28px 28px; background: repeating-linear-gradient(180deg, var(--paper) 0px, var(--paper) 31px, var(--line) 31px, var(--line) 32px); }
+      .tabs { flex-direction: row; flex-wrap: wrap; margin: 12px 0 0; }
+      .tab-btn { writing-mode: horizontal-tb; border-radius: 10px; border: 1px solid rgba(74,58,48,0.14); padding: 8px 12px; }
+      .tape { display: none; }
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, select, input, textarea { font-family: inherit; }
+    .btn {
+      border: 1.5px solid rgba(74, 58, 48, 0.18);
+      background: #fff8ee;
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { background: #fff0da; transform: translateY(-1px); }
+    .btn-primary {
+      background: #e68a8a;
+      color: #fff;
+      border-color: #d67676;
+    }
+    .btn-primary:hover { background: #dc7c7c; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 190px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #e2d2bc;
+      background: rgba(255,255,255,0.88);
+      color: var(--ink);
+      font-size: 14px;
+    }
+    .select-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #e2d2bc;
+      background: rgba(255,255,255,0.88);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Recipe Grid / List */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: #fffefb;
+      border: 1.5px solid #eadcc8;
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(74, 58, 48, 0.07);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(74, 58, 48, 0.12); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .emoji-badge { font-size: 26px; line-height: 1; }
+    .fav-btn {
+      border: none;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .card h3 { margin: 8px 0 4px; font-size: 17px; }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f5ebd9;
+      color: var(--ink);
+    }
+
+    .list .card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+    }
+    .list .card-top { align-items: center; }
+    .list .card h3 { margin: 0; font-size: 16px; }
+    .list .meta { margin: 0; }
+
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 15px;
+      background: rgba(255,255,255,0.65);
+      border-radius: 14px;
+      border: 1.5px dashed #dccab3;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 43, 34, 0.48);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--paper);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.28);
+      border: 2px solid #eadcc8;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 22px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #e2d2bc;
+      background: #fff;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .row-3 { grid-template-columns: 1fr; } }
+
+    /* Cook mode two-column */
+    .cook-cols {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 18px;
+      margin-top: 14px;
+    }
+    @media (max-width: 640px) { .cook-cols { grid-template-columns: 1fr; } }
+    .ing-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #eadcc8;
+      cursor: pointer;
+    }
+    .ing-item.checked span { text-decoration: line-through; opacity: 0.55; }
+    .step-item {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #eadcc8;
+      cursor: pointer;
+      line-height: 1.5;
+    }
+    .step-item.active {
+      background: #fff3d6;
+      border-color: #e6c373;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <!-- Cute SVG Countertop Props -->
+    <svg class="prop prop-mug" viewBox="0 0 100 100">
+      <rect x="20" y="34" width="52" height="50" rx="14" fill="#fffaf0" stroke="#705546" stroke-width="3"/>
+      <path d="M72 44 C90 44, 90 70, 72 70" fill="none" stroke="#705546" stroke-width="5"/>
+      <ellipse cx="46" cy="36" rx="24" ry="8" fill="#a8c9a3" stroke="#705546" stroke-width="2.5"/>
+      <path d="M40 35 c2 -4 6 -4 6 0 c0 -4 4 -4 6 0 c0 3 -6 6 -6 6 c0 0 -6 -3 -6 -6z" fill="#fffaf0"/>
+      <path d="M36 22 q4 -6 0 -12 M48 20 q4 -6 0 -12 M60 22 q4 -6 0 -12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+
+    <svg class="prop prop-note" viewBox="0 0 120 120">
+      <rect x="10" y="14" width="98" height="92" rx="4" fill="#fff099" stroke="#d4bd5a" stroke-width="2"/>
+      <rect x="40" y="6" width="38" height="14" fill="rgba(248,200,200,0.85)"/>
+      <text x="59" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#5e493b">Cook with</text>
+      <text x="59" y="74" text-anchor="middle" font-size="15" font-weight="bold" fill="#d96b6b">love! ♡</text>
+    </svg>
+
+    <svg class="prop prop-herb" viewBox="0 0 100 100">
+      <polygon points="26,56 74,56 66,92 34,92" fill="#d98a6c" stroke="#705546" stroke-width="3"/>
+      <rect x="22" y="48" width="56" height="11" rx="4" fill="#e59b7d" stroke="#705546" stroke-width="3"/>
+      <path d="M50 48 Q38 26 28 32 Q36 44 50 48 Z" fill="#8ab096" stroke="#536e5b" stroke-width="2"/>
+      <path d="M50 48 Q50 18 58 22 Q62 36 50 48 Z" fill="#9bc2a6" stroke="#536e5b" stroke-width="2"/>
+      <path d="M50 48 Q68 28 74 36 Q66 46 50 48 Z" fill="#7aa186" stroke="#536e5b" stroke-width="2"/>
+    </svg>
+
+    <svg class="prop prop-berry" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="64" rx="34" ry="20" fill="#fffaf0" stroke="#705546" stroke-width="3"/>
+      <circle cx="40" cy="54" r="10" fill="#e66b78"/>
+      <circle cx="58" cy="52" r="11" fill="#f07f8b"/>
+      <circle cx="50" cy="62" r="9" fill="#d95968"/>
+      <path d="M40 44 l-3 -5 M58 41 l4 -5" stroke="#6d9c76" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+
+    <div class="notepad-wrap">
+      <div class="notepad">
+        <div class="tape tape-left"></div>
+        <div class="tape tape-right"></div>
+        <div class="spirals" id="spirals"></div>
+
+        <div class="header">
+          <div class="brand">
+            <h1><span>📓</span> Kitchen Notepad</h1>
+            <p>Paste any messy recipe and sort it onto cute lined pages.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="openPasteModal()">＋ Paste Recipe</button>
+            <button class="btn" onclick="openLibraryModal()">Library</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input id="searchInput" class="search-box" type="text" placeholder="Search recipes, ingredients, or tags..." oninput="render()" />
+          <select id="sortSelect" class="select-box" onchange="render()">
+            <option value="newest">Sort: Newest</option>
+            <option value="az">Sort: A – Z</option>
+            <option value="za">Sort: Z – A</option>
+            <option value="short">Sort: Shortest Time</option>
+            <option value="long">Sort: Longest Time</option>
+            <option value="ingredients">Sort: Most Ingredients</option>
+          </select>
+          <button class="btn" id="viewBtn" onclick="toggleView()">View: Cards</button>
+        </div>
+
+        <div id="recipeContainer" class="grid"></div>
+
+        <div class="footer-note">
+          <span id="countLabel">0 recipes</span>
+          <span>Saved automatically on this device</span>
+        </div>
+      </div>
+
+      <!-- Paper Index Tabs -->
+      <div class="tabs" id="tabs">
+        <button class="tab-btn tab-all active" data-cat="All" onclick="setCategory('All')">All</button>
+        <button class="tab-btn tab-breakfast" data-cat="Breakfast" onclick="setCategory('Breakfast')">Breakfast</button>
+        <button class="tab-btn tab-mains" data-cat="Mains" onclick="setCategory('Mains')">Mains</button>
+        <button class="tab-btn tab-dessert" data-cat="Dessert" onclick="setCategory('Dessert')">Dessert</button>
+        <button class="tab-btn tab-drinks" data-cat="Drinks" onclick="setCategory('Drinks')">Drinks</button>
+        <button class="tab-btn tab-favs" data-cat="Favs" onclick="setCategory('Favs')">Favs ♡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste & Smart-Sort Modal -->
+  <div class="modal-backdrop" id="pasteModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Paste & Smart-Sort Recipe</h2>
+        <button class="btn" onclick="closeModal('pasteModal')">Close</button>
+      </div>
+      <div class="field">
+        <label>Paste raw recipe text here</label>
+        <textarea id="rawPaste" rows="5" placeholder="Paste ingredients and instructions..."></textarea>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="parseRawText()">✨ Auto-Sort Fields</button>
+          <button class="btn" onclick="loadSamplePaste()">Try Sample Paste</button>
+        </div>
+      </div>
+      <hr style="border:none; border-top:1px dashed #e2d2bc; margin:14px 0;">
+      <input type="hidden" id="editId" />
+      <div class="field">
+        <label>Title</label>
+        <input id="rTitle" type="text" placeholder="e.g., Strawberry Matcha Latte" />
+      </div>
+      <div class="row-3">
+        <div class="field">
+          <label>Category</label>
+          <select id="rCategory">
+            <option>Breakfast</option>
+            <option>Mains</option>
+            <option>Dessert</option>
+            <option>Drinks</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Time (minutes)</label>
+          <input id="rTime" type="number" min="1" value="15" />
+        </div>
+        <div class="field">
+          <label>Servings</label>
+          <input id="rServings" type="number" min="1" value="2" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Emoji Sticker</label>
+        <input id="rEmoji" type="text" value="🍳" />
+      </div>
+      <div class="field">
+        <label>Ingredients (one per line)</label>
+        <textarea id="rIngredients" rows="4"></textarea>
+      </div>
+      <div class="field">
+        <label>Instructions (one step per line)</label>
+        <textarea id="rSteps" rows="4"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal('pasteModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveRecipe()">Save to Notepad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cook Mode Modal -->
+  <div class="modal-backdrop" id="cookModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="cookTitle">Recipe</h2>
+        <div class="btn-row">
+          <button class="btn" onclick="editCurrentRecipe()">Edit</button>
+          <button class="btn" onclick="deleteCurrentRecipe()">Delete</button>
+          <button class="btn" onclick="closeModal('cookModal')">Close</button>
+        </div>
+      </div>
+      <div id="cookMeta" class="meta" style="margin-bottom:10px;"></div>
+      <div class="cook-cols">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0 0 8px;">Ingredients</h3>
+            <button class="btn" style="padding:4px 8px; font-size:11px;" onclick="copyIngredients()">Copy</button>
+          </div>
+          <div id="cookIngredients"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;">Steps (tap to highlight)</h3>
+          <div id="cookSteps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Library Modal -->
+  <div class="modal-backdrop" id="libraryModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <h2>Library & Backups</h2>
+        <button class="btn" onclick="closeModal('libraryModal')">Close</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted);">Export your recipes as a JSON file so you never lose them, or import a backup.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-primary" onclick="exportJSON()">⬇ Export JSON Backup</button>
+        <label class="btn" style="text-align:center;">
+          ⬆ Import JSON Backup
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+        <button class="btn" onclick="restoreSamples()">Restore Sample Recipes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "kitchen_notepad_recipes_v1";
+    const SAMPLE_RECIPES = [
+      {
+        id: "sample-1",
+        title: "Frothy Iced Matcha Latte",
+        category: "Drinks",
+        time: 5,
+        servings: 1,
+        emoji: "🍵",
+        fav: true,
+        created: Date.now() - 100000,
+        ingredients: ["1 tsp matcha powder", "2 tbsp hot water", "1 tbsp brown sugar or honey", "3/4 cup cold milk", "Ice cubes"],
+        steps: ["Whisk matcha powder and hot water with a handheld frother until smooth.", "Stir in sweetener while warm.", "Fill a glass with ice and pour in cold milk.", "Top with the frothed matcha and enjoy!"]
+      },
+      {
+        id: "sample-2",
+        title: "Air Fryer Chocolate Chip Cookies",
+        category: "Dessert",
+        time: 12,
+        servings: 4,
+        emoji: "🍪",
+        fav: true,
+        created: Date.now() - 200000,
+        ingredients: ["2 tbsp softened butter", "3 tbsp brown sugar", "1 egg yolk", "6 tbsp all-purpose flour", "1/4 tsp baking powder", "Handful of chocolate chips"],
+        steps: ["Cream butter and brown sugar together.", "Mix in egg yolk, flour, and baking powder.", "Fold in chocolate chips and scoop onto parchment paper.", "Air fry at 160°C (320°F) for 7–8 minutes."]
+      },
+      {
+        id: "sample-3",
+        title: "Creamy Garlic Cheese Pasta",
+        category: "Mains",
+        time: 20,
+        servings: 3,
+        emoji: "🍝",
+        fav: false,
+        created: Date.now() - 300000,
+        ingredients: ["200g pasta", "2 tbsp butter", "4 cloves garlic, minced", "1/2 cup milk or cream", "1/2 cup grated cheese", "Pinch of salt and pepper"],
+        steps: ["Boil pasta in salted water until tender, reserving a splash of pasta water.", "Melt butter in a pan and sauté minced garlic until fragrant.", "Pour in milk and melt the cheese until creamy.", "Toss pasta in the sauce and season to taste."]
+      },
+      {
+        id: "sample-4",
+        title: "Fluffy Banana Pancakes",
+        category: "Breakfast",
+        time: 15,
+        servings: 2,
+        emoji: "🥞",
+        fav: false,
+        created: Date.now() - 400000,
+        ingredients: ["1 ripe banana", "1 egg", "1/2 cup flour", "1/2 tsp baking powder", "1/3 cup milk", "Butter for the pan"],
+        steps: ["Mash the banana thoroughly in a bowl.", "Whisk in the egg and milk.", "Stir in flour and baking powder until just combined.", "Cook small circles on a buttered pan until bubbles form, then flip."]
+      }
+    ];
+
+    let recipes = loadRecipes();
+    let currentCategory = "All";
+    let viewMode = "grid";
+    let activeRecipeId = null;
+
+    // Build spiral rings
+    const spirals = document.getElementById("spirals");
+    for (let i = 0; i < 16; i++) {
+      const r = document.createElement("div");
+      r.className = "ring";
+      spirals.appendChild(r);
+    }
+
+    function loadRecipes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [...SAMPLE_RECIPES];
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.cat === cat);
+      });
+      render();
+    }
+
+    function toggleView() {
+      viewMode = viewMode === "grid" ? "list" : "grid";
+      document.getElementById("viewBtn").textContent = viewMode === "grid" ? "View: Cards" : "View: List";
+      render();
+    }
+
+    function toggleFav(e, id) {
+      e.stopPropagation();
+      const r = recipes.find(x => x.id === id);
+      if (r) {
+        r.fav = !r.fav;
+        persist();
+        render();
+      }
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sort = document.getElementById("sortSelect").value;
+      let list = recipes.filter(r => {
+        if (currentCategory === "Favs" && !r.fav) return false;
+        if (currentCategory !== "All" && currentCategory !== "Favs" && r.category !== currentCategory) return false;
+        if (!q) return true;
+        const hay = `${r.title} ${r.category} ${r.ingredients.join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      list.sort((a, b) => {
+        if (sort === "az") return a.title.localeCompare(b.title);
+        if (sort === "za") return b.title.localeCompare(a.title);
+        if (sort === "short") return (a.time || 0) - (b.time || 0);
+        if (sort === "long") return (b.time || 0) - (a.time || 0);
+        if (sort === "ingredients") return (b.ingredients?.length || 0) - (a.ingredients?.length || 0);
+        return (b.created || 0) - (a.created || 0);
+      });
+
+      const container = document.getElementById("recipeContainer");
+      container.className = viewMode;
+      document.getElementById("countLabel").textContent = `${list.length} recipe${list.length === 1 ? "" : "s"}`;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty">No recipes on this tab yet. Click <strong>＋ Paste Recipe</strong> to add one!</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => `
+        <div class="card" onclick="openCookModal('${r.id}')">
+          <div class="card-top">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="emoji-badge">${r.emoji || "🍳"}</span>
+              ${viewMode === "list" ? `<h3>${escapeHtml(r.title)}</h3>` : ""}
+            </div>
+            <button class="fav-btn" onclick="toggleFav(event, '${r.id}')" title="Favorite">${r.fav ? "❤️" : "🤍"}</button>
+          </div>
+          ${viewMode === "grid" ? `<h3>${escapeHtml(r.title)}</h3>` : ""}
+          <div class="meta">
+            <span class="pill">${escapeHtml(r.category)}</span>
+            <span>⏱ ${r.time || 15} min</span>
+            <span>🍽 ${r.servings || 1}</span>
+            <span>🥕 ${r.ingredients.length} ing</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function openPasteModal(recipe = null) {
+      document.getElementById("editId").value = recipe ? recipe.id : "";
+      document.getElementById("rawPaste").value = "";
+      document.getElementById("rTitle").value = recipe ? recipe.title : "";
+      document.getElementById("rCategory").value = recipe ? recipe.category : "Mains";
+      document.getElementById("rTime").value = recipe ? recipe.time : 15;
+      document.getElementById("rServings").value = recipe ? recipe.servings : 2;
+      document.getElementById("rEmoji").value = recipe ? recipe.emoji : "🍳";
+      document.getElementById("rIngredients").value = recipe ? recipe.ingredients.join("\n") : "";
+      document.getElementById("rSteps").value = recipe ? recipe.steps.join("\n") : "";
+      document.getElementById("pasteModal").classList.add("open");
+    }
+
+    function openLibraryModal() {
+      document.getElementById("libraryModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function loadSamplePaste() {
+      document.getElementById("rawPaste").value = `Strawberry Shortcake Mug Cake
+Prep/Cook: 5 mins | Serves: 1
+
+Ingredients:
+- 3 tbsp flour
+- 1 tbsp sugar
+- 1/4 tsp baking powder
+- 2 tbsp milk
+- 1 tbsp melted butter
+- 2 chopped strawberries
+
+Instructions:
+1. Mix flour, sugar, and baking powder in a mug.
+2. Stir in milk and melted butter until smooth.
+3. Fold in chopped strawberries.
+4. Microwave for 60 to 75 seconds until fluffy.`;
+    }
+
+    function parseRawText() {
+      const raw = document.getElementById("rawPaste").value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const title = lines[0].replace(/^#+\s*/, "");
+      const timeMatch = raw.match(/(\d+)\s*(?:min|mins|minute|minutes)/i);
+      const serveMatch = raw.match(/(?:serves|servings?)[:\s]*(\d+)/i);
+
+      let mode = "none";
+      const ingredients = [];
+      const steps = [];
+      for (let i = 1; i < lines.length; i++) {
+        const l = lines[i];
+        if (/^ingredients?:?$/i.test(l)) { mode = "ing"; continue; }
+        if (/^(instructions?|steps?|directions?|method):?$/i.test(l)) { mode = "step"; continue; }
+        if (mode === "ing") ingredients.push(l.replace(/^[-*•]\s*/, ""));
+        else if (mode === "step") steps.push(l.replace(/^\d+[.)]\s*/, ""));
+      }
+
+      const lower = raw.toLowerCase();
+      let cat = "Mains", emoji = "🍳";
+      if (/latte|tea|coffee|juice|drink|smoothie|milk/.test(lower)) { cat = "Drinks"; emoji = "🧋"; }
+      else if (/cake|cookie|brownie|sweet|chocolate|dessert|muffin/.test(lower)) { cat = "Dessert"; emoji = "🍰"; }
+      else if (/pancake|egg|toast|oat|breakfast|waffle/.test(lower)) { cat = "Breakfast"; emoji = "🥞"; }
+
+      document.getElementById("rTitle").value = title;
+      document.getElementById("rCategory").value = cat;
+      document.getElementById("rEmoji").value = emoji;
+      if (timeMatch) document.getElementById("rTime").value = timeMatch[1];
+      if (serveMatch) document.getElementById("rServings").value = serveMatch[1];
+      if (ingredients.length) document.getElementById("rIngredients").value = ingredients.join("\n");
+      if (steps.length) document.getElementById("rSteps").value = steps.join("\n");
+    }
+
+    function saveRecipe() {
+      const id = document.getElementById("editId").value || ("rec-" + Date.now());
+      const title = document.getElementById("rTitle").value.trim() || "Untitled Recipe";
+      const ingredients = document.getElementById("rIngredients").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const steps = document.getElementById("rSteps").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const existing = recipes.find(r => r.id === id);
+
+      const obj = {
+        id,
+        title,
+        category: document.getElementById("rCategory").value,
+        time: parseInt(document.getElementById("rTime").value, 10) || 15,
+        servings: parseInt(document.getElementById("rServings").value, 10) || 1,
+        emoji: document.getElementById("rEmoji").value.trim() || "🍳",
+        fav: existing ? existing.fav : false,
+        created: existing ? existing.created : Date.now(),
+        ingredients,
+        steps
+      };
+
+      if (existing) {
+        recipes = recipes.map(r => r.id === id ? obj : r);
+      } else {
+        recipes.unshift(obj);
+      }
+      persist();
+      closeModal("pasteModal");
+      render();
+    }
+
+    function openCookModal(id) {
+      const r = recipes.find(x => x.id === id);
+      if (!r) return;
+      activeRecipeId = id;
+      document.getElementById("cookTitle").textContent = `${r.emoji || "🍳"} ${r.title}`;
+      document.getElementById("cookMeta").innerHTML = `<span class="pill">${escapeHtml(r.category)}</span> <span>⏱ ${r.time} min</span> <span>🍽 Serves ${r.servings}</span>`;
+      document.getElementById("cookIngredients").innerHTML = r.ingredients.map(ing =>
+        `<div class="ing-item" onclick="this.classList.toggle('checked')"><input type="checkbox" /> <span>${escapeHtml(ing)}</span></div>`
+      ).join("");
+      document.getElementById("cookSteps").innerHTML = r.steps.map((st, i) =>
+        `<div class="step-item" onclick="this.classList.toggle('active')"><strong>${i + 1}.</strong> ${escapeHtml(st)}</div>`
+      ).join("");
+      document.getElementById("cookModal").classList.add("open");
+    }
+
+    function editCurrentRecipe() {
+      const r = recipes.find(x => x.id === activeRecipeId);
+      closeModal("cookModal");
+      if (r) openPasteModal(r);
+    }
+
+    function deleteCurrentRecipe() {
+      if (!confirm("Delete this recipe?")) return;
+      recipes = recipes.filter(x => x.id !== activeRecipeId);
+      persist();
+      closeModal("cookModal");
+      render();
+    }
+
+    function copyIngredients() {
+      const r = recipes.find(x => x.id === activeRecipeId);
+      if (!r) return;
+      navigator.clipboard?.writeText(r.ingredients.join("\n"));
+      alert("Ingredients copied!");
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(recipes, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "kitchen-notepad-recipes.json";
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data)) {
+            recipes = data;
+            persist();
+            render();
+            closeModal("libraryModal");
+            alert("Recipes imported!");
+          }
+        } catch (err) {
+          alert("Could not read JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function restoreSamples() {
+      recipes = [...SAMPLE_RECIPES];
+      persist();
+      render();
+      closeModal("libraryModal");
+    }
+
+    render();
+  </script>
+</body>
+</html>
